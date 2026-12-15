@@ -358,7 +358,17 @@
 
   <script>
     const STORAGE_KEY = "govnotify_history_v1";
-    let tweets = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    function loadSavedHistory() {
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.loadHistory === "function") {
+          return JSON.parse(window.AndroidBridge.loadHistory() || "[]");
+        }
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+    let tweets = loadSavedHistory();
     let activeFilter = "all";
     let searchQuery = "";
     let soundEnabled = true;
@@ -367,7 +377,12 @@
 
     function saveHistory() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(tweets.slice(0, 200)));
+        const json = JSON.stringify(tweets.slice(0, 200));
+        if (window.AndroidBridge && typeof window.AndroidBridge.saveHistory === "function") {
+          window.AndroidBridge.saveHistory(json);
+        } else {
+          localStorage.setItem(STORAGE_KEY, json);
+        }
       } catch (e) {}
     }
 
@@ -396,7 +411,7 @@
       playChime();
       if (window.AndroidBridge && typeof window.AndroidBridge.showSystemNotification === "function") {
         try {
-          window.AndroidBridge.showSystemNotification(tweet.dept + " (" + tweet.handle + ")", tweet.text);
+          window.AndroidBridge.showSystemNotification(tweet.dept + " (" + tweet.handle + ")", tweet.text, tweet.link || "");
         } catch (e) {}
       }
       const toast = document.createElement("div");

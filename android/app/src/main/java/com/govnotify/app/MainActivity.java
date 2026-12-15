@@ -7,7 +7,9 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
@@ -26,6 +28,8 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends AppCompatActivity {
     private static final String CHANNEL_ID = "govnotify_alerts";
+    private static final String PREFS_NAME = "GovNotifyPrefs";
+    private static final String KEY_HISTORY = "history_json";
 
     public static class AndroidBridge {
         private final Context context;
@@ -59,7 +63,19 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
-        public void showSystemNotification(String title, String message) {
+        public void saveHistory(String json) {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit().putString(KEY_HISTORY, json).apply();
+        }
+
+        @JavascriptInterface
+        public String loadHistory() {
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            return prefs.getString(KEY_HISTORY, "[]");
+        }
+
+        @JavascriptInterface
+        public void showSystemNotification(String title, String message, String newsUrl) {
             NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
 
@@ -72,11 +88,18 @@ public class MainActivity extends AppCompatActivity {
                 nm.createNotificationChannel(channel);
             }
 
-            Intent intent = new Intent(context, MainActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            Intent intent;
+            if (newsUrl != null && newsUrl.startsWith("http")) {
+                intent = new Intent(Intent.ACTION_VIEW, Uri.parse(newsUrl));
+            } else {
+                intent = new Intent(context, MainActivity.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            }
+
+            int reqCode = (int) (System.currentTimeMillis() % 100000);
             PendingIntent pi = PendingIntent.getActivity(
                 context,
-                0,
+                reqCode,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
             );
@@ -90,7 +113,7 @@ public class MainActivity extends AppCompatActivity {
                 .setAutoCancel(true)
                 .setContentIntent(pi);
 
-            nm.notify((int) (System.currentTimeMillis() % 100000), builder.build());
+            nm.notify(reqCode, builder.build());
         }
     }
 
