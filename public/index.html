@@ -468,39 +468,49 @@
 
     const seenLinks = new Set();
 
+    async function fetchRssXml(url) {
+      const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
+      const res = await fetch(proxyUrl);
+      if (!res.ok) throw new Error("Proxy failed");
+      const xmlText = await res.text();
+      const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+      const items = Array.from(doc.querySelectorAll("item"));
+      return items.map(el => ({
+        title: (el.querySelector("title")?.textContent || "").trim(),
+        link: (el.querySelector("link")?.textContent || "").trim(),
+        pubDate: (el.querySelector("pubDate")?.textContent || "").trim()
+      })).filter(i => i.title && i.link);
+    }
+
     async function fetchStandaloneFeeds(isInitial = false) {
       let addedNew = false;
       for (const src of RSS_SOURCES) {
         try {
-          const apiUrl = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(src.url);
-          const res = await fetch(apiUrl);
-          const data = await res.json();
-          if (data.status === "ok" && Array.isArray(data.items)) {
-            for (const item of data.items.slice(0, 12)) {
-              if (!seenLinks.has(item.link)) {
-                seenLinks.add(item.link);
-                const lower = (item.title || "").toLowerCase();
-                const urgent = src.urgentKeywords.some(kw => lower.includes(kw.toLowerCase()));
-                const d = new Date(item.pubDate);
-                const timeStr = isNaN(d.getTime())
-                  ? new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
-                  : d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-                const newItem = {
-                  id: item.link,
-                  dept: src.dept,
-                  handle: src.handle,
-                  avatar: src.avatar,
-                  category: src.id,
-                  urgent,
-                  time: timeStr,
-                  timestamp: isNaN(d.getTime()) ? Date.now() : d.getTime(),
-                  text: item.title,
-                  link: item.link
-                };
-                tweets.unshift(newItem);
-                addedNew = true;
-                if (!isInitial) showToast5s(newItem);
-              }
+          const items = await fetchRssXml(src.url);
+          for (const item of items.slice(0, 12)) {
+            if (!seenLinks.has(item.link)) {
+              seenLinks.add(item.link);
+              const lower = item.title.toLowerCase();
+              const urgent = src.urgentKeywords.some(kw => lower.includes(kw.toLowerCase()));
+              const d = new Date(item.pubDate);
+              const timeStr = isNaN(d.getTime())
+                ? new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+                : d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+              const newItem = {
+                id: item.link,
+                dept: src.dept,
+                handle: src.handle,
+                avatar: src.avatar,
+                category: src.id,
+                urgent,
+                time: timeStr,
+                timestamp: isNaN(d.getTime()) ? Date.now() : d.getTime(),
+                text: item.title,
+                link: item.link
+              };
+              tweets.unshift(newItem);
+              addedNew = true;
+              if (!isInitial) showToast5s(newItem);
             }
           }
         } catch (e) {}
