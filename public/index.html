@@ -337,9 +337,12 @@
 
     <div class="chips" id="filterChips">
       <div class="chip active" data-filter="all">सभी विभाग</div>
-      <div class="chip" data-filter="PIBHindi">PIB Hindi (@PIBHindi)</div>
-      <div class="chip" data-filter="PIBEnglish">PIB India (@PIB_India)</div>
-      <div class="chip" data-filter="DDNews">DD News (@DDNewslive)</div>
+      <div class="chip" data-filter="PIBHindi">PIB & MyGov</div>
+      <div class="chip" data-filter="PMOIndia">PMO & कैबिनेट</div>
+      <div class="chip" data-filter="Ministries">मंत्रालय (Fin/Rail/Edu/Health)</div>
+      <div class="chip" data-filter="Weather">मौसम / आपदा / ISRO</div>
+      <div class="chip" data-filter="UPState">UP / राज्य / शिक्षक</div>
+      <div class="chip" data-filter="News">DD News / ANI / PTI</div>
       <div class="chip" data-filter="urgent">🚨 अर्जेंट</div>
     </div>
 
@@ -456,27 +459,51 @@
     const RSS_SOURCES = [
       {
         id: "PIBHindi",
-        dept: "PIB Hindi (प्रेस सूचना ब्यूरो)",
-        handle: "@PIBHindi",
+        dept: "PIB Hindi & MyGov",
+        handle: "@PIBHindi • @PIB_India • @mygovindia",
         avatar: "PIB",
-        url: "https://news.google.com/rss/search?q=PIB+Hindi+OR+site:pib.gov.in&hl=hi&gl=IN&ceid=IN:hi",
+        url: "https://news.google.com/rss/search?q=PIBHindi+OR+PIB_India+OR+mygovindia+OR+MyGovHindi+OR+DigitalIndia+OR+makeinindia+OR+site:pib.gov.in&hl=hi&gl=IN&ceid=IN:hi",
         urgentKeywords: ["चेतावनी", "अर्जेंट", "अलर्ट", "आपात", "बंद", "फैसला", "कैबिनेट"]
       },
       {
-        id: "PIBEnglish",
-        dept: "PIB India",
-        handle: "@PIB_India",
-        avatar: "PIB",
-        url: "https://news.google.com/rss/search?q=site:pib.gov.in&hl=en-IN&gl=IN&ceid=IN:en",
-        urgentKeywords: ["alert", "warning", "urgent", "cabinet", "emergency", "advisory"]
+        id: "PMOIndia",
+        dept: "PMO, President & Cabinet",
+        handle: "@PMOIndia • @narendramodi • @HMOIndia • @rashtrapatibhvn",
+        avatar: "PMO",
+        url: "https://news.google.com/rss/search?q=PMOIndia+OR+narendramodi+OR+HMOIndia+OR+AmitShah+OR+rajnathsingh+OR+nitin_gadkari+OR+nsitharaman+OR+rashtrapatibhvn&hl=hi&gl=IN&ceid=IN:hi",
+        urgentKeywords: ["alert", "pm", "cabinet", "emergency", "अलर्ट", "फैसला"]
       },
       {
-        id: "DDNews",
-        dept: "Govt of India (PMO / Ministries)",
-        handle: "@PMOIndia",
-        avatar: "GOI",
-        url: "https://news.google.com/rss/search?q=PMO+India+OR+FinMinIndia+OR+RailMinIndia+OR+IMDWeather&hl=hi&gl=IN&ceid=IN:hi",
-        urgentKeywords: ["alert", "pm", "cabinet", "rbi", "imd", "warning", "अलर्ट", "मौसम"]
+        id: "Ministries",
+        dept: "Central Ministries",
+        handle: "@FinMinIndia • @RailMinIndia • @EduMinOfIndia • @MoHFW_INDIA",
+        avatar: "MIN",
+        url: "https://news.google.com/rss/search?q=FinMinIndia+OR+RailMinIndia+OR+EduMinOfIndia+OR+MoHFW_INDIA+OR+AgriGoI+OR+NITIAayog+OR+askGST_GoI+OR+DoPTGoI&hl=en-IN&gl=IN&ceid=IN:en",
+        urgentKeywords: ["alert", "warning", "urgent", "advisory", "rbi", "gst", "railway"]
+      },
+      {
+        id: "Weather",
+        dept: "IMD, NDMA, Earthquake & ISRO",
+        handle: "@IMDWeather • @ndmaindia • @NCS_Earthquake • @isro",
+        avatar: "IMD",
+        url: "https://news.google.com/rss/search?q=IMDWeather+OR+Indiametdept+OR+ndmaindia+OR+NCS_Earthquake+OR+incoismoes+OR+isro+OR+moesgoi&hl=hi&gl=IN&ceid=IN:hi",
+        urgentKeywords: ["चेतावनी", "अलर्ट", "भूकंप", "earthquake", "tsunami", "cyclone", "warning", "मौसम"]
+      },
+      {
+        id: "UPState",
+        dept: "UP Govt, Police & Education",
+        handle: "@UPGovt • @myogiadityanath • @dgpup • @Bihartet19",
+        avatar: "UP",
+        url: "https://news.google.com/rss/search?q=UPGovt+OR+myogiadityanath+OR+dgpup+OR+ChiefSecyUP+OR+pushkardhami+OR+ChouhanShivraj+OR+Bihartet19&hl=hi&gl=IN&ceid=IN:hi",
+        urgentKeywords: ["अलर्ट", "चेतावनी", "पुलिस", "आदेश", "शिक्षक", "भर्ती"]
+      },
+      {
+        id: "News",
+        dept: "DD News, Akashvani, ANI & PTI",
+        handle: "@DDNewslive • @DDNewsHindi • @ANI • @PTI_News",
+        avatar: "NEWS",
+        url: "https://news.google.com/rss/search?q=DDNewslive+OR+DDNewsHindi+OR+AkashvaniAIR+OR+airnewsalerts+OR+PTI_News+OR+NPCI_BHIM+OR+swachhbharat&hl=hi&gl=IN&ceid=IN:hi",
+        urgentKeywords: ["breaking", "alert", "urgent", "ब्रेकिंग", "अलर्ट"]
       }
     ];
 
