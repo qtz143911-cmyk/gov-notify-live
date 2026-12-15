@@ -384,6 +384,11 @@
 
     function showToast5s(tweet) {
       playChime();
+      if (window.AndroidBridge && typeof window.AndroidBridge.showSystemNotification === "function") {
+        try {
+          window.AndroidBridge.showSystemNotification(tweet.dept + " (" + tweet.handle + ")", tweet.text);
+        } catch (e) {}
+      }
       const toast = document.createElement("div");
       toast.className = `toast ${tweet.urgent ? "urgent" : ""}`;
       toast.innerHTML = `
