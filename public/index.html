@@ -469,10 +469,16 @@
     const seenLinks = new Set();
 
     async function fetchRssXml(url) {
-      const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
-      const res = await fetch(proxyUrl);
-      if (!res.ok) throw new Error("Proxy failed");
-      const xmlText = await res.text();
+      let xmlText = "";
+      if (window.AndroidBridge && typeof window.AndroidBridge.fetchRss === "function") {
+        xmlText = window.AndroidBridge.fetchRss(url);
+      } else {
+        const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
+        const res = await fetch(proxyUrl);
+        if (!res.ok) throw new Error("Proxy failed");
+        xmlText = await res.text();
+      }
+      if (!xmlText) throw new Error("Empty RSS");
       const doc = new DOMParser().parseFromString(xmlText, "text/xml");
       const items = Array.from(doc.querySelectorAll("item"));
       return items.map(el => ({
