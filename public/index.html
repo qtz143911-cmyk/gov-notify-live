@@ -439,7 +439,86 @@
       document.getElementById("urgentCount").textContent = tweets.filter(t => t.urgent).length;
     }
 
+    const RSS_SOURCES = [
+      {
+        id: "PIBHindi",
+        dept: "PIB Hindi (प्रेस सूचना ब्यूरो)",
+        handle: "@PIBHindi",
+        avatar: "PIB",
+        url: "https://news.google.com/rss/search?q=PIB+Hindi+OR+site:pib.gov.in&hl=hi&gl=IN&ceid=IN:hi",
+        urgentKeywords: ["चेतावनी", "अर्जेंट", "अलर्ट", "आपात", "बंद", "फैसला", "कैबिनेट"]
+      },
+      {
+        id: "PIBEnglish",
+        dept: "PIB India",
+        handle: "@PIB_India",
+        avatar: "PIB",
+        url: "https://news.google.com/rss/search?q=site:pib.gov.in&hl=en-IN&gl=IN&ceid=IN:en",
+        urgentKeywords: ["alert", "warning", "urgent", "cabinet", "emergency", "advisory"]
+      },
+      {
+        id: "DDNews",
+        dept: "Govt of India (PMO / Ministries)",
+        handle: "@PMOIndia",
+        avatar: "GOI",
+        url: "https://news.google.com/rss/search?q=PMO+India+OR+FinMinIndia+OR+RailMinIndia+OR+IMDWeather&hl=hi&gl=IN&ceid=IN:hi",
+        urgentKeywords: ["alert", "pm", "cabinet", "rbi", "imd", "warning", "अलर्ट", "मौसम"]
+      }
+    ];
+
+    const seenLinks = new Set();
+
+    async function fetchStandaloneFeeds(isInitial = false) {
+      let addedNew = false;
+      for (const src of RSS_SOURCES) {
+        try {
+          const apiUrl = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(src.url);
+          const res = await fetch(apiUrl);
+          const data = await res.json();
+          if (data.status === "ok" && Array.isArray(data.items)) {
+            for (const item of data.items.slice(0, 12)) {
+              if (!seenLinks.has(item.link)) {
+                seenLinks.add(item.link);
+                const lower = (item.title || "").toLowerCase();
+                const urgent = src.urgentKeywords.some(kw => lower.includes(kw.toLowerCase()));
+                const d = new Date(item.pubDate);
+                const timeStr = isNaN(d.getTime())
+                  ? new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+                  : d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+                const newItem = {
+                  id: item.link,
+                  dept: src.dept,
+                  handle: src.handle,
+                  avatar: src.avatar,
+                  category: src.id,
+                  urgent,
+                  time: timeStr,
+                  timestamp: isNaN(d.getTime()) ? Date.now() : d.getTime(),
+                  text: item.title,
+                  link: item.link
+                };
+                tweets.unshift(newItem);
+                addedNew = true;
+                if (!isInitial) showToast5s(newItem);
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      if (addedNew) {
+        tweets.sort((a, b) => b.timestamp - a.timestamp);
+        tweets = tweets.slice(0, 100);
+        renderFeed();
+      }
+      document.getElementById("liveStatus").textContent = "🟢 लाइव कनेक्टेड";
+    }
+
     async function loadInitial() {
+      if (location.protocol === "file:") {
+        await fetchStandaloneFeeds(true);
+        setInterval(() => fetchStandaloneFeeds(false), 60000);
+        return;
+      }
       const res = await fetch("/api/tweets");
       const data = await res.json();
       tweets = data.items || [];
@@ -447,6 +526,7 @@
     }
 
     function connectStream() {
+      if (location.protocol === "file:") return;
       const evtSource = new EventSource("/api/stream");
       evtSource.onmessage = (event) => {
         const newItem = JSON.parse(event.data);
