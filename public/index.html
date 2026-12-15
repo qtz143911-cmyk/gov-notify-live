@@ -347,10 +347,19 @@
   </div>
 
   <script>
-    let tweets = [];
+    const STORAGE_KEY = "govnotify_history_v1";
+    let tweets = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     let activeFilter = "all";
     let searchQuery = "";
     let soundEnabled = true;
+
+    const seenLinks = new Set(tweets.map(t => t.link || t.id));
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tweets.slice(0, 200)));
+      } catch (e) {}
+    }
 
     const feedEl = document.getElementById("feed");
     const toastContainer = document.getElementById("toastContainer");
@@ -466,8 +475,6 @@
       }
     ];
 
-    const seenLinks = new Set();
-
     async function fetchRssXml(url) {
       let xmlText = "";
       if (window.AndroidBridge && typeof window.AndroidBridge.fetchRss === "function") {
@@ -523,22 +530,57 @@
       }
       if (addedNew) {
         tweets.sort((a, b) => b.timestamp - a.timestamp);
-        tweets = tweets.slice(0, 100);
+        tweets = tweets.slice(0, 200);
+        saveHistory();
         renderFeed();
       }
-      document.getElementById("liveStatus").textContent = "🟢 लाइव कनेक्टेड";
+      document.getElementById("liveStatus").textContent = "🟢 लाइव • ऑटो-रिफ्रेश (1m)";
+    }
+
+    let refreshSeconds = 60;
+    function startAutoRefreshTimer() {
+      setInterval(() => {
+        refreshSeconds--;
+        if (refreshSeconds <= 0) {
+          refreshSeconds = 60;
+          if (location.protocol === "file:") {
+            fetchStandaloneFeeds(false);
+          } else {
+            loadInitial();
+          }
+        }
+        const statusEl = document.getElementById("liveStatus");
+        if (statusEl) {
+          statusEl.textContent = `🟢 लाइव • रिफ्रेश: ${refreshSeconds}s`;
+        }
+      }, 1000);
     }
 
     async function loadInitial() {
+      renderFeed(); // Show saved notification history immediately on app open
       if (location.protocol === "file:") {
-        await fetchStandaloneFeeds(true);
-        setInterval(() => fetchStandaloneFeeds(false), 60000);
+        await fetchStandaloneFeeds(tweets.length === 0);
+        startAutoRefreshTimer();
         return;
       }
       const res = await fetch("/api/tweets");
       const data = await res.json();
-      tweets = data.items || [];
+      if (Array.isArray(data.items) && data.items.length > 0) {
+        for (const item of data.items) {
+          if (!seenLinks.has(item.link || item.id)) {
+            seenLinks.add(item.link || item.id);
+            tweets.unshift(item);
+          }
+        }
+        tweets.sort((a, b) => b.timestamp - a.timestamp);
+        tweets = tweets.slice(0, 200);
+        saveHistory();
+      }
       renderFeed();
+      if (!window._autoTimerStarted) {
+        window._autoTimerStarted = true;
+        startAutoRefreshTimer();
+      }
     }
 
     function connectStream() {
