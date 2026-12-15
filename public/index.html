@@ -281,7 +281,7 @@
       width: 100%;
       background: linear-gradient(90deg, var(--saffron), var(--navy), var(--green));
       transform-origin: left;
-      animation: shrink5s 5s linear forwards;
+      animation: shrink5s 15s linear forwards;
     }
 
     @keyframes shrink5s {
@@ -307,7 +307,7 @@
 
       <div class="controls">
         <span class="status-pill" id="liveStatus">🟢 लाइव कनेक्टेड</span>
-        <button class="btn-primary" id="testBtn">🔔 टेस्ट अलर्ट (5s)</button>
+        <button class="btn-primary" id="testBtn">🔔 टेस्ट अलर्ट (15s)</button>
         <button id="soundBtn">🔊 साउंड: ON</button>
       </div>
     </header>
@@ -327,7 +327,7 @@
       </div>
       <div class="stat-card">
         <div class="label">नोटिफिकेशन अवधि</div>
-        <div class="value">5 सेकंड</div>
+        <div class="value">15 सेकंड</div>
       </div>
     </section>
 
@@ -394,7 +394,7 @@
       toast.innerHTML = `
         <div class="toast-top">
           <div class="toast-tag">${tweet.urgent ? "🚨 अर्जेंट सरकारी अलर्ट" : "नया लाइव अपडेट"}</div>
-          <div class="toast-timer">5s</div>
+          <div class="toast-timer">15s</div>
         </div>
         <div class="toast-title">${tweet.dept} <span style="color:#94a3b8;font-weight:500;">${tweet.handle}</span></div>
         <div class="toast-msg">${tweet.text}</div>
@@ -404,7 +404,7 @@
       setTimeout(() => {
         toast.classList.add("hiding");
         setTimeout(() => toast.remove(), 300);
-      }, 5000);
+      }, 15000);
     }
 
     function renderFeed() {
